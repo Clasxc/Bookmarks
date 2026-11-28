@@ -49,6 +49,9 @@ interface HistoryDao {
     @Query("SELECT page FROM history WHERE bookId = :bookId ORDER BY readingTime DESC, savedTime DESC LIMIT 1")
     fun observeCurrentPage(bookId: Long): Flow<Int?>
 
+    @Query("DELETE FROM history WHERE bookId = :bookId")
+    suspend fun deleteAllForBook(bookId: Long)
+
     @Insert
     suspend fun insert(entry: HistoryEntry): Long
 

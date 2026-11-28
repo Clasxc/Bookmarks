@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -18,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -26,7 +29,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.clasxc.bookmarks.ui.common.ReadingTimeFields
 import kotlin.math.roundToInt
@@ -46,6 +48,7 @@ fun BookDetailScreen(bookId: Long, onBack: () -> Unit, onHistory: () -> Unit) {
     var pageValue by rememberSaveable(bookId) { mutableStateOf<Int?>(null) }
     var pageText by rememberSaveable(bookId) { mutableStateOf("") }
     var readingTime by rememberSaveable(bookId) { mutableStateOf(System.currentTimeMillis()) }
+    var confirmReset by remember { mutableStateOf(false) }
 
     // Load the saved page once, when it first arrives from the database.
     LaunchedEffect(current) {
@@ -132,6 +135,28 @@ fun BookDetailScreen(bookId: Long, onBack: () -> Unit, onHistory: () -> Unit) {
             ) {
                 Text("Log")
             }
+        }
+
+        TextButton(onClick = { confirmReset = true }) {
+            Text("Reset progress", color = MaterialTheme.colorScheme.error)
+        }
+
+        if (confirmReset) {
+            AlertDialog(
+                onDismissRequest = { confirmReset = false },
+                title = { Text("Reset progress?") },
+                text = { Text("This deletes every history entry for this book and sets it back to page 0.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        vm.resetProgress()
+                        pageValue = 0
+                        pageText = "0"
+                        readingTime = System.currentTimeMillis()
+                        confirmReset = false
+                    }) { Text("Reset") }
+                },
+                dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
+            )
         }
     }
 }

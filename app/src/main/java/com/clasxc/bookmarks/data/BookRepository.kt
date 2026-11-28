@@ -1,10 +1,15 @@
 package com.clasxc.bookmarks.data
 
+import com.clasxc.bookmarks.ui.common.formatStamp
 import kotlinx.coroutines.flow.Flow
 
 class BookRepository(private val db: AppDatabase) {
     fun observeLibrary(): Flow<List<BookWithProgress>> =
         db.bookDao().observeWithProgress()
+
+    suspend fun resetProgress(bookId: Long) {
+        db.historyDao().deleteAllForBook(bookId)
+    }
 
     fun observeBook(bookId: Long): Flow<Book?> =
         db.bookDao().observeById(bookId)
@@ -16,6 +21,7 @@ class BookRepository(private val db: AppDatabase) {
         db.historyDao().observeForBook(bookId)
 
     suspend fun savePage(bookId: Long, page: Int, readingTime: Long) {
+        android.util.Log.d("BookTime", "Saving page=$page readingTime=$readingTime (${formatStamp(readingTime)})")
         db.historyDao().insert(
             HistoryEntry(bookId = bookId, page = page, readingTime = readingTime)
         )
