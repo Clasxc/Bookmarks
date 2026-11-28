@@ -38,6 +38,7 @@ import com.clasxc.bookmarks.ui.common.CoverImage
 import com.clasxc.bookmarks.ui.common.CoverViewer
 import com.clasxc.bookmarks.ui.common.DescriptionBlock
 import com.clasxc.bookmarks.ui.common.ReadingTimeFields
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 @Composable
@@ -63,12 +64,21 @@ fun BookDetailScreen(
     var confirmReset by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var showCover by remember { mutableStateOf(false) }
+    var justLogged by remember { mutableStateOf(false) }
 
     // Load the saved page once, when it first arrives from the database.
     LaunchedEffect(current) {
         if (pageValue == null && current != null) {
             pageValue = current
             pageText = current.toString()
+        }
+    }
+
+    // Show "Logged" on the button for 1.5 seconds, then go back to "Log".
+    LaunchedEffect(justLogged) {
+        if (justLogged) {
+            delay(1500)
+            justLogged = false
         }
     }
 
@@ -157,12 +167,15 @@ fun BookDetailScreen(
             )
             Button(
                 onClick = {
-                    pageValue?.let { vm.savePage(it, readingTime) }
+                    pageValue?.let {
+                        vm.savePage(it, readingTime)
+                        justLogged = true
+                    }
                 },
                 enabled = pageValue != null,
                 modifier = Modifier.padding(start = 12.dp)
             ) {
-                Text("Log")
+                Text(if (justLogged) "Logged ✓" else "Log")
             }
         }
 
