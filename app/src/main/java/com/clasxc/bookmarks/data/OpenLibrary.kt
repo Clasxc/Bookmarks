@@ -13,7 +13,8 @@ data class SearchResult(
     val author: String?,
     val totalPages: Int?,
     val subjects: List<String>,
-    val isbn: String?
+    val isbn: String?,
+    val coverUrl: String? = null
 )
 
 object OpenLibrary {
@@ -24,7 +25,7 @@ object OpenLibrary {
             val encoded = URLEncoder.encode(query, "UTF-8")
             val url = URL(
                 "https://openlibrary.org/search.json?q=$encoded&limit=20" +
-                        "&fields=key,title,author_name,number_of_pages_median,subject,isbn"
+                        "&fields=key,title,author_name,number_of_pages_median,subject,isbn,cover_i"
             )
             val conn = url.openConnection() as HttpURLConnection
             conn.setRequestProperty("User-Agent", USER_AGENT)
@@ -52,7 +53,10 @@ object OpenLibrary {
                 subjects = d.optJSONArray("subject")?.let { arr ->
                     List(minOf(arr.length(), 30)) { arr.getString(it) }
                 } ?: emptyList(),
-                isbn = d.optJSONArray("isbn")?.optString(0)?.takeIf { it.isNotBlank() }
+                isbn = d.optJSONArray("isbn")?.optString(0)?.takeIf { it.isNotBlank() },
+                coverUrl = if (d.has("cover_i")) {
+                    "https://covers.openlibrary.org/b/id/${d.getInt("cover_i")}-M.jpg"
+                } else null
             )
         }
     }

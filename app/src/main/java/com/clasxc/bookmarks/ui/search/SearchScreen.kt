@@ -26,7 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import com.clasxc.bookmarks.ui.common.CoverImage
 @Composable
 fun SearchScreen(onBack: () -> Unit, vm: SearchViewModel = viewModel()) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -67,15 +72,31 @@ fun SearchScreen(onBack: () -> Unit, vm: SearchViewModel = viewModel()) {
 
         LazyColumn {
             items(results, key = { it.key }) { r ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Text(r.title, style = MaterialTheme.typography.titleMedium)
-                    r.author?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    Text(
-                        r.totalPages?.let { "$it pages" } ?: "Pages unknown",
-                        style = MaterialTheme.typography.bodySmall
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    CoverImage(
+                        url = r.coverUrl,
+                        modifier = Modifier.size(width = 48.dp, height = 68.dp)
                     )
-                    Button(onClick = { vm.addResult(r) { added = r.title } }) {
-                        Text("Add")
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(r.title, style = MaterialTheme.typography.titleMedium)
+                        r.author?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        Text(
+                            r.totalPages?.let { "$it pages" } ?: "Pages unknown",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            "ISBN: ${r.isbn ?: "none listed"}",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Button(onClick = { vm.addResult(r) { added = r.title } }) {
+                            Text("Add")
+                        }
                     }
                 }
                 HorizontalDivider()

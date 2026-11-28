@@ -45,6 +45,7 @@ class BookRepository(private val db: AppDatabase) {
                 author = r.author,
                 totalPages = r.totalPages,
                 isbn = r.isbn,
+                coverPath = r.coverUrl,
                 rawSubjects = r.subjects.joinToString(","),
                 source = "API"
             )

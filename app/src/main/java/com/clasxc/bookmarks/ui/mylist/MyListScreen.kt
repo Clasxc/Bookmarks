@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.clasxc.bookmarks.data.BookWithProgress
+import com.clasxc.bookmarks.ui.common.CoverImage
 
 @Composable
 fun MyListScreen(
@@ -100,10 +101,10 @@ private fun BookRow(book: BookWithProgress, onClick: () -> Unit, onDelete: () ->
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            modifier = Modifier.size(width = 48.dp, height = 68.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant
-        ) {}
+        CoverImage(
+            url = book.coverPath,
+            modifier = Modifier.size(width = 48.dp, height = 68.dp)
+        )
 
         Spacer(Modifier.width(16.dp))
 
