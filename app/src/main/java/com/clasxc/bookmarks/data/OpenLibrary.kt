@@ -15,33 +15,15 @@ data class SearchResult(
     val subjects: List<String>,
     val isbn: String?,
     val coverUrl: String? = null,
-    val workKey: String? = null,
+    val workKey: String? = null
 )
 
 object OpenLibrary {
+    // Replace the email with your own, as Open Library asks clients to identify themselves.
     private const val USER_AGENT = "BookmarksApp/0.1 (personal project; contact: your-email@example.com)"
 
-    suspend fun fetchDescription(workKey: String): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            val conn = URL("https://openlibrary.org$workKey.json").openConnection() as HttpURLConnection
-            conn.setRequestProperty("User-Agent", USER_AGENT)
-            conn.connectTimeout = 10_000
-            conn.readTimeout = 10_000
-            try {
-                if (conn.responseCode != 200) return@runCatching null
-                val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                when (val d = json.opt("description")) {
-                    is String -> d
-                    is JSONObject -> d.optString("value", null)
-                    else -> null
-                }?.trim()?.ifBlank { null }
-            } finally {
-                conn.disconnect()
-            }
-        }.getOrNull()
-    }
     suspend fun search(query: String): Result<List<SearchResult>> = withContext(Dispatchers.IO) {
-        runCatching {
+        val result = runCatching {
             val encoded = URLEncoder.encode(query, "UTF-8")
             val url = URL(
                 "https://openlibrary.org/search.json?q=$encoded&limit=20" +
@@ -59,6 +41,36 @@ object OpenLibrary {
                 conn.disconnect()
             }
         }
+        ConnectionMonitor.reportApi(result.isSuccess)
+        result
+    }
+
+    suspend fun fetchDescription(workKey: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val conn = URL("https://openlibrary.org$workKey.json").openConnection() as HttpURLConnection
+            conn.setRequestProperty("User-Agent", USER_AGENT)
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 10_000
+            try {
+                if (conn.responseCode != 200) {
+                    ConnectionMonitor.reportApi(false)
+                    return@withContext null
+                }
+                val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                ConnectionMonitor.reportApi(true)
+                val text = when (val d = json.opt("description")) {
+                    is String -> d
+                    is JSONObject -> d.optString("value", null)
+                    else -> null
+                }
+                text?.trim()?.ifBlank { null }
+            } finally {
+                conn.disconnect()
+            }
+        } catch (e: Exception) {
+            ConnectionMonitor.reportApi(false)
+            null
+        }
     }
 
     private fun parse(body: String): List<SearchResult> {
@@ -66,7 +78,6 @@ object OpenLibrary {
         return List(docs.length()) { i ->
             val d = docs.getJSONObject(i)
             SearchResult(
-                workKey = d.optString("key").ifBlank { null },
                 key = d.optString("key"),
                 title = d.optString("title", "Untitled"),
                 author = d.optJSONArray("author_name")?.optString(0)?.takeIf { it.isNotBlank() },
@@ -77,7 +88,8 @@ object OpenLibrary {
                 isbn = d.optJSONArray("isbn")?.optString(0)?.takeIf { it.isNotBlank() },
                 coverUrl = if (d.has("cover_i")) {
                     "https://covers.openlibrary.org/b/id/${d.getInt("cover_i")}-M.jpg"
-                } else null
+                } else null,
+                workKey = d.optString("key").ifBlank { null }
             )
         }
     }

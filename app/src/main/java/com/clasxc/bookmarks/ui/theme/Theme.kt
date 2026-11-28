@@ -1,58 +1,56 @@
 package com.clasxc.bookmarks.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val LightColors = lightColorScheme(
+    primary = Sage600,
+    onPrimary = Color.White,
+    primaryContainer = Sage100,
+    onPrimaryContainer = Sage700,
+    secondary = Ink500,
+    onSecondary = Color.White,
+    background = Paper50,
+    onBackground = Ink900,
+    surface = Color.White,
+    onSurface = Ink900,
+    surfaceVariant = Paper200,
+    onSurfaceVariant = Ink700,
+    outline = Paper300,
+    error = Rose600,
+    onError = Color.White
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFF9DB8A9),
+    onPrimary = Ink900,
+    primaryContainer = Sage700,
+    onPrimaryContainer = Sage100,
+    secondary = Paper300,
+    onSecondary = Ink900,
+    background = Color(0xFF1C1917),
+    onBackground = Paper50,
+    surface = Color(0xFF292524),
+    onSurface = Paper50,
+    surfaceVariant = Color(0xFF3A3532),
+    onSurfaceVariant = Paper300,
+    outline = Color(0xFF57534E),
+    error = Rose300,
+    onError = Ink900
 )
 
 @Composable
-fun BmarkProjectTheme(
+fun BookmarksTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
+        colorScheme = if (darkTheme) DarkColors else LightColors,
+        typography = AppTypography,
         content = content
     )
 }
