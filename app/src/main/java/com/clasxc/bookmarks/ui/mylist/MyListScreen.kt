@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-
+import androidx.compose.material3.Button
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -29,23 +29,36 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.clasxc.bookmarks.data.BookWithProgress
 
 @Composable
-fun MyListScreen(vm: MyListViewModel = viewModel(), onBookClick: (Long) -> Unit) {
+fun MyListScreen(
+    vm: MyListViewModel = viewModel(),
+    onBookClick: (Long) -> Unit,
+    onAddClick: () -> Unit
+) {
     val books by vm.books.collectAsState()
 
-    if (books.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No books yet.")
+    Column(Modifier.fillMaxSize()) {
+        Button(
+            onClick = onAddClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text("+ Add your own book")
         }
-        return
-    }
 
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(books, key = { it.id }) { book ->
-            BookRow(book, onClick = { onBookClick(book.id) })
+        if (books.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("No books yet.")
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(books, key = { it.id }) { book ->
+                    BookRow(book, onClick = { onBookClick(book.id) })
+                }
+            }
         }
     }
 }
-
 @Composable
 private fun BookRow(book: BookWithProgress, onClick: () -> Unit) {
     Row(

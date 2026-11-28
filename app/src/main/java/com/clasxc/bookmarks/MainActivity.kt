@@ -1,5 +1,6 @@
 package com.clasxc.bookmarks
 
+import com.clasxc.bookmarks.ui.add.AddBookScreen
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -61,11 +62,22 @@ class MainActivity : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
                     var showHistory by rememberSaveable { mutableStateOf(false) }
+                    var showAdd by rememberSaveable { mutableStateOf(false) }
 
                     Box(Modifier.padding(innerPadding)) {
                         val id = selectedId
                         when {
-                            id == null -> MyListScreen(onBookClick = { selectedId = it })
+                            showAdd -> {
+                                BackHandler { showAdd = false }
+                                AddBookScreen(
+                                    onDone = { showAdd = false },
+                                    onCancel = { showAdd = false }
+                                )
+                            }
+                            id == null -> MyListScreen(
+                                onBookClick = { selectedId = it },
+                                onAddClick = { showAdd = true }
+                            )
                             showHistory -> {
                                 BackHandler { showHistory = false }
                                 HistoryScreen(bookId = id, onBack = { showHistory = false })

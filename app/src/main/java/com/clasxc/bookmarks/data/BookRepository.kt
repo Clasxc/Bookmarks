@@ -10,7 +10,15 @@ class BookRepository(private val db: AppDatabase) {
     suspend fun resetProgress(bookId: Long) {
         db.historyDao().deleteAllForBook(bookId)
     }
-
+    suspend fun addBook(title: String, author: String?, totalPages: Int?): Long =
+        db.bookDao().insert(
+            Book(
+                title = title.trim(),
+                author = author?.trim()?.ifBlank { null },
+                totalPages = totalPages,
+                source = "MANUAL"
+            )
+        )
     fun observeBook(bookId: Long): Flow<Book?> =
         db.bookDao().observeById(bookId)
 
