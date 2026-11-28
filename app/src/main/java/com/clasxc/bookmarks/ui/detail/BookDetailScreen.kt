@@ -1,12 +1,16 @@
 package com.clasxc.bookmarks.ui.detail
 
 import android.app.Application
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,6 +34,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.clasxc.bookmarks.ui.common.CoverImage
+import com.clasxc.bookmarks.ui.common.CoverViewer
+import com.clasxc.bookmarks.ui.common.DescriptionBlock
 import com.clasxc.bookmarks.ui.common.ReadingTimeFields
 import kotlin.math.roundToInt
 
@@ -55,6 +62,8 @@ fun BookDetailScreen(
     var readingTime by rememberSaveable(bookId) { mutableStateOf(System.currentTimeMillis()) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var showCover by remember { mutableStateOf(false) }
+
     // Load the saved page once, when it first arrives from the database.
     LaunchedEffect(current) {
         if (pageValue == null && current != null) {
@@ -83,8 +92,23 @@ fun BookDetailScreen(
             TextButton(onClick = onHistory) { Text("History") }
         }
 
-        Text(b.title, style = MaterialTheme.typography.headlineSmall)
-        b.author?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            b.coverPath?.let { url ->
+                CoverImage(
+                    url = url,
+                    modifier = Modifier
+                        .size(width = 72.dp, height = 100.dp)
+                        .clickable { showCover = true }
+                )
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(b.title, style = MaterialTheme.typography.headlineSmall)
+                b.author?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+
+        DescriptionBlock(b.description)
 
         Text(
             if (total != null) "Page $shownPage of $total" else "Page $shownPage",
@@ -146,39 +170,45 @@ fun BookDetailScreen(
             Text("Reset progress", color = MaterialTheme.colorScheme.error)
         }
 
-        if (confirmReset) {
-            AlertDialog(
-                onDismissRequest = { confirmReset = false },
-                title = { Text("Reset progress?") },
-                text = { Text("This deletes every history entry for this book and sets it back to page 0.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        vm.resetProgress()
-                        pageValue = 0
-                        pageText = "0"
-                        readingTime = System.currentTimeMillis()
-                        confirmReset = false
-                    }) { Text("Reset") }
-                    TextButton(onClick = { confirmDelete = true }) {
-                        Text("Delete book", color = MaterialTheme.colorScheme.error)
-                    }
-                },
-                dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
-            )
+        TextButton(onClick = { confirmDelete = true }) {
+            Text("Delete book", color = MaterialTheme.colorScheme.error)
         }
-        if (confirmDelete) {
-            AlertDialog(
-                onDismissRequest = { confirmDelete = false },
-                title = { Text("Delete this book?") },
-                text = { Text("The book and its entire reading history will be removed. This can't be undone.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        confirmDelete = false
-                        vm.deleteBook(onDone = onDeleted)
-                    }) { Text("Delete") }
-                },
-                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
-            )
-        }
+    }
+
+    if (showCover) {
+        b.coverPath?.let { CoverViewer(url = it, onDismiss = { showCover = false }) }
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text("Reset progress?") },
+            text = { Text("This deletes every history entry for this book and sets it back to page 0.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.resetProgress()
+                    pageValue = 0
+                    pageText = "0"
+                    readingTime = System.currentTimeMillis()
+                    confirmReset = false
+                }) { Text("Reset") }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete this book?") },
+            text = { Text("The book and its entire reading history will be removed. This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    vm.deleteBook(onDone = onDeleted)
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+        )
     }
 }

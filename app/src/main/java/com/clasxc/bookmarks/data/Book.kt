@@ -13,5 +13,7 @@ data class Book(
     val totalPages: Int? = null,
     val genre: String = "Other",
     val rawSubjects: String = "",
-    val source: String = "MANUAL"
+    val description: String? = null,
+    val source: String = "MANUAL",
+
 )

@@ -39,6 +39,7 @@ class BookRepository(private val db: AppDatabase) {
         )
     }
     suspend fun addFromSearch(r: SearchResult) {
+        val description = r.workKey?.let { OpenLibrary.fetchDescription(it) }
         db.bookDao().insert(
             Book(
                 title = r.title,
@@ -47,6 +48,7 @@ class BookRepository(private val db: AppDatabase) {
                 isbn = r.isbn,
                 coverPath = r.coverUrl,
                 rawSubjects = r.subjects.joinToString(","),
+                description = description,
                 source = "API"
             )
         )
