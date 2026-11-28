@@ -30,6 +30,12 @@ class BookDetailViewModel(app: Application, private val bookId: Long) : AndroidV
             repo.savePage(bookId, page, readingTime)
         }
     }
+    fun deleteBook(onDone: () -> Unit) {
+        viewModelScope.launch {
+            repo.deleteBook(bookId)
+            onDone()
+        }
+    }
     fun resetProgress() {
         viewModelScope.launch {
             repo.resetProgress(bookId)

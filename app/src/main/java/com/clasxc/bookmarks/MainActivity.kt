@@ -87,7 +87,8 @@ class MainActivity : ComponentActivity() {
                                 BookDetailScreen(
                                     bookId = id,
                                     onBack = { selectedId = null },
-                                    onHistory = { showHistory = true }
+                                    onHistory = { showHistory = true },
+                                    onDeleted = { selectedId = null }
                                 )
                             }
                         }

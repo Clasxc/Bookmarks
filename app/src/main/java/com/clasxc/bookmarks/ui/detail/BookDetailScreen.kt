@@ -34,7 +34,12 @@ import com.clasxc.bookmarks.ui.common.ReadingTimeFields
 import kotlin.math.roundToInt
 
 @Composable
-fun BookDetailScreen(bookId: Long, onBack: () -> Unit, onHistory: () -> Unit) {
+fun BookDetailScreen(
+    bookId: Long,
+    onBack: () -> Unit,
+    onHistory: () -> Unit,
+    onDeleted: () -> Unit
+) {
     val app = LocalContext.current.applicationContext as Application
     val vm: BookDetailViewModel = viewModel(
         key = "book-$bookId",
@@ -49,7 +54,7 @@ fun BookDetailScreen(bookId: Long, onBack: () -> Unit, onHistory: () -> Unit) {
     var pageText by rememberSaveable(bookId) { mutableStateOf("") }
     var readingTime by rememberSaveable(bookId) { mutableStateOf(System.currentTimeMillis()) }
     var confirmReset by remember { mutableStateOf(false) }
-
+    var confirmDelete by remember { mutableStateOf(false) }
     // Load the saved page once, when it first arrives from the database.
     LaunchedEffect(current) {
         if (pageValue == null && current != null) {
@@ -154,8 +159,25 @@ fun BookDetailScreen(bookId: Long, onBack: () -> Unit, onHistory: () -> Unit) {
                         readingTime = System.currentTimeMillis()
                         confirmReset = false
                     }) { Text("Reset") }
+                    TextButton(onClick = { confirmDelete = true }) {
+                        Text("Delete book", color = MaterialTheme.colorScheme.error)
+                    }
                 },
                 dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
+            )
+        }
+        if (confirmDelete) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text("Delete this book?") },
+                text = { Text("The book and its entire reading history will be removed. This can't be undone.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDelete = false
+                        vm.deleteBook(onDone = onDeleted)
+                    }) { Text("Delete") }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
             )
         }
     }

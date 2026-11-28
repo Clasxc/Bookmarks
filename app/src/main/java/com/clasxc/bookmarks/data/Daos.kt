@@ -39,6 +39,8 @@ interface BookDao {
 
     @Delete
     suspend fun delete(book: Book)
+    @Query("DELETE FROM books WHERE id = :bookId")
+    suspend fun deleteById(bookId: Long)
 }
 
 @Dao

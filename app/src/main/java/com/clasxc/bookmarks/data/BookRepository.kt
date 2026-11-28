@@ -22,6 +22,10 @@ class BookRepository(private val db: AppDatabase) {
     fun observeBook(bookId: Long): Flow<Book?> =
         db.bookDao().observeById(bookId)
 
+    suspend fun deleteBook(bookId: Long) {
+        db.bookDao().deleteById(bookId)
+    }
+
     fun observeCurrentPage(bookId: Long): Flow<Int?> =
         db.historyDao().observeCurrentPage(bookId)
 
