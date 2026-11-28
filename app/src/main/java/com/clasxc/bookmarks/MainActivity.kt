@@ -21,17 +21,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.BackHandler as ActivityBackHandler
 import com.clasxc.bookmarks.data.ConnectionMonitor
 import com.clasxc.bookmarks.ui.add.AddBookScreen
 import com.clasxc.bookmarks.ui.common.ConnectionStatusLine
@@ -48,6 +46,7 @@ import com.clasxc.bookmarks.ui.detail.BookDetailScreen
 import com.clasxc.bookmarks.ui.discover.DiscoverScreen
 import com.clasxc.bookmarks.ui.history.HistoryScreen
 import com.clasxc.bookmarks.ui.mylist.MyListScreen
+import com.clasxc.bookmarks.ui.scan.ScannerScreen
 import com.clasxc.bookmarks.ui.search.SearchScreen
 import com.clasxc.bookmarks.ui.theme.BookmarksTheme
 import com.clasxc.bookmarks.ui.theme.Ink500
@@ -70,11 +69,12 @@ class MainActivity : ComponentActivity() {
                 var showHistory by rememberSaveable { mutableStateOf(false) }
                 var showAdd by rememberSaveable { mutableStateOf(false) }
                 var showSearch by rememberSaveable { mutableStateOf(false) }
-                var showScan by remember { mutableStateOf(false) }
+                var showScan by rememberSaveable { mutableStateOf(false) }
+                var scannedIsbn by rememberSaveable { mutableStateOf<String?>(null) }
 
-                val showBottomBar = selectedId == null && !showAdd && !showSearch
+                val showBottomBar = selectedId == null && !showAdd && !showSearch && !showScan
 
-                BackHandler(enabled = selectedId == null && tab == 1) { tab = 0 }
+                BackHandler(enabled = selectedId == null && tab == 1 && !showScan) { tab = 0 }
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(Modifier.fillMaxSize().padding(innerPadding)) {
@@ -83,9 +83,29 @@ class MainActivity : ComponentActivity() {
                         Box(Modifier.weight(1f)) {
                             val id = selectedId
                             when {
+                                showScan -> {
+                                    BackHandler { showScan = false }
+                                    ScannerScreen(
+                                        onIsbn = { isbn ->
+                                            scannedIsbn = isbn
+                                            showScan = false
+                                            showSearch = true
+                                        },
+                                        onClose = { showScan = false }
+                                    )
+                                }
                                 showSearch -> {
-                                    BackHandler { showSearch = false }
-                                    SearchScreen(onBack = { showSearch = false })
+                                    BackHandler {
+                                        showSearch = false
+                                        scannedIsbn = null
+                                    }
+                                    SearchScreen(
+                                        onBack = {
+                                            showSearch = false
+                                            scannedIsbn = null
+                                        },
+                                        initialQuery = scannedIsbn
+                                    )
                                 }
                                 showAdd -> {
                                     BackHandler { showAdd = false }
@@ -94,7 +114,9 @@ class MainActivity : ComponentActivity() {
                                         onCancel = { showAdd = false }
                                     )
                                 }
-                                id == null && tab == 1 -> DiscoverScreen()
+                                id == null && tab == 1 -> DiscoverScreen(
+                                    onSearchClick = { showSearch = true }
+                                )
                                 id == null -> MyListScreen(
                                     onBookClick = { selectedId = it },
                                     onAddClick = { showAdd = true },
@@ -124,17 +146,6 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
-                }
-
-                if (showScan) {
-                    AlertDialog(
-                        onDismissRequest = { showScan = false },
-                        title = { Text("ISBN scanner") },
-                        text = { Text("Camera scanning is the next step.") },
-                        confirmButton = {
-                            TextButton(onClick = { showScan = false }) { Text("OK") }
-                        }
-                    )
                 }
             }
         }

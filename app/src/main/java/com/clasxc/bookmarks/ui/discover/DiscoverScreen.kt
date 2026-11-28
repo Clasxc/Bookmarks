@@ -15,10 +15,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +46,10 @@ import com.clasxc.bookmarks.ui.theme.Paper200
 import com.clasxc.bookmarks.ui.theme.Sage600
 
 @Composable
-fun DiscoverScreen(vm: DiscoverViewModel = viewModel()) {
+fun DiscoverScreen(
+    vm: DiscoverViewModel = viewModel(),
+    onSearchClick: () -> Unit
+) {
     val genre by vm.genre.collectAsState()
     val results by vm.results.collectAsState()
     val loading by vm.loading.collectAsState()
@@ -60,6 +67,24 @@ fun DiscoverScreen(vm: DiscoverViewModel = viewModel()) {
             style = MaterialTheme.typography.bodySmall,
             color = Ink500
         )
+
+        Spacer(Modifier.height(16.dp))
+
+        OutlinedButton(
+            onClick = onSearchClick,
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = Color.White,
+                contentColor = Ink900
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
+            Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Search online", fontWeight = FontWeight.SemiBold)
+        }
 
         Spacer(Modifier.height(16.dp))
 

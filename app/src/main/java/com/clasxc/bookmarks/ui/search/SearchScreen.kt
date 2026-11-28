@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +37,11 @@ import com.clasxc.bookmarks.ui.common.CoverImage
 import com.clasxc.bookmarks.ui.common.CoverViewer
 
 @Composable
-fun SearchScreen(onBack: () -> Unit, vm: SearchViewModel = viewModel()) {
+fun SearchScreen(
+    onBack: () -> Unit,
+    initialQuery: String? = null,
+    vm: SearchViewModel = viewModel()
+) {
     var query by rememberSaveable { mutableStateOf("") }
     val results by vm.results.collectAsState()
     val status by vm.status.collectAsState()
@@ -46,6 +51,14 @@ fun SearchScreen(onBack: () -> Unit, vm: SearchViewModel = viewModel()) {
     val expanded by vm.expanded.collectAsState()
     var added by remember { mutableStateOf<String?>(null) }
     var viewerUrl by remember { mutableStateOf<String?>(null) }
+
+    // A scanned ISBN fills the box and searches straight away.
+    LaunchedEffect(initialQuery) {
+        if (!initialQuery.isNullOrBlank()) {
+            query = initialQuery
+            vm.search(initialQuery)
+        }
+    }
 
     Column(
         Modifier
