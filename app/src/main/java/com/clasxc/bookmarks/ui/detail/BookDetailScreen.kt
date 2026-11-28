@@ -1,5 +1,10 @@
 package com.clasxc.bookmarks.ui.detail
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.roundToInt
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableIntStateOf
 import com.clasxc.bookmarks.data.Book
 @Composable
 fun BookDetailScreen(bookId: Long, onBack: () -> Unit) {
@@ -47,8 +53,8 @@ fun BookDetailScreen(bookId: Long, onBack: () -> Unit) {
     val total = b.totalPages
     val shown = current ?: 0
 
+    var pageValue by remember(current) { mutableIntStateOf(shown) }
     var pageText by remember(current) { mutableStateOf(shown.toString()) }
-    var sliderValue by remember(current) { mutableFloatStateOf(shown.toFloat()) }
 
     Column(
         Modifier
@@ -68,12 +74,13 @@ fun BookDetailScreen(bookId: Long, onBack: () -> Unit) {
 
         if (total != null && total > 0) {
             Slider(
-                value = sliderValue,
-                onValueChange = { sliderValue = it },
-                valueRange = 0f..total.toFloat(),
-                onValueChangeFinished = {
-                    vm.savePage(sliderValue.roundToInt())
+                value = pageValue.toFloat(),
+                onValueChange = {
+                    pageValue = it.roundToInt()
+                    pageText = pageValue.toString()
                 },
+                valueRange = 0f..total.toFloat(),
+                onValueChangeFinished = { vm.savePage(pageValue) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -81,19 +88,18 @@ fun BookDetailScreen(bookId: Long, onBack: () -> Unit) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             OutlinedTextField(
                 value = pageText,
-                onValueChange = { pageText = it.filter { c -> c.isDigit() } },
+                onValueChange = { input ->
+                    pageText = input.filter { it.isDigit() }
+                    pageText.toIntOrNull()?.let { if (total == null || it <= total) pageValue = it }
+                },
                 label = { Text("Page") },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { vm.savePage(pageValue) }),
                 modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.height(0.dp))
             Button(
-                onClick = {
-                    val page = pageText.toIntOrNull()
-                    if (page != null && page >= 0 && (total == null || page <= total)) {
-                        vm.savePage(page)
-                    }
-                },
+                onClick = { vm.savePage(pageValue) },
                 modifier = Modifier.padding(start = 12.dp)
             ) {
                 Text("Save")
