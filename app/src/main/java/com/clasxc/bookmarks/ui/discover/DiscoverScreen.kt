@@ -61,7 +61,7 @@ fun DiscoverScreen(
             .fillMaxSize()
             .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        Text("Discover", style = MaterialTheme.typography.headlineLarge, color = Ink900)
+        Text("Discover", style = MaterialTheme.typography.headlineLarge)
         Text(
             "Browse by genre",
             style = MaterialTheme.typography.bodySmall,

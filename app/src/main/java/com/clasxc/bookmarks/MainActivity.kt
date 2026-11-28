@@ -1,5 +1,6 @@
 package com.clasxc.bookmarks
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -190,7 +191,13 @@ private fun NavItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val tint = if (selected) Sage600 else Ink500
+    val isDark = isSystemInDarkTheme()
+    val tint = when {
+        isDark && selected -> MaterialTheme.colorScheme.primary
+        isDark -> Color.White
+        selected -> Sage600
+        else -> Ink500
+    }
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))

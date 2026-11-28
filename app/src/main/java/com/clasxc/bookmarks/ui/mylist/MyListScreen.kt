@@ -79,8 +79,7 @@ fun MyListScreen(
     ) {
         Text(
             "My List",
-            style = MaterialTheme.typography.headlineLarge,
-            color = Ink900
+            style = MaterialTheme.typography.headlineLarge
         )
         Text(
             "${books.size} ${if (books.size == 1) "book" else "books"} saved locally · Available offline",
