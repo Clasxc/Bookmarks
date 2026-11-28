@@ -222,15 +222,5 @@ private fun ScanPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Text("Scan", style = MaterialTheme.typography.labelLarge, color = Ink900)
         Spacer(Modifier.width(8.dp))
-        Text(
-            "SOON",
-            style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFF92400E),
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(Color(0xFFFDEED0))
-                .padding(horizontal = 6.dp, vertical = 2.dp)
-        )
     }
 }
