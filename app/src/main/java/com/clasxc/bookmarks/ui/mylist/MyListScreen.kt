@@ -1,6 +1,11 @@
 package com.clasxc.bookmarks.ui.mylist
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,10 +44,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.clasxc.bookmarks.data.BookWithProgress
 import com.clasxc.bookmarks.ui.common.CoverImage
@@ -138,6 +146,7 @@ fun MyListScreen(
                 items(books, key = { it.id }) { book ->
                     BookCard(
                         book = book,
+                        modifier = Modifier.animateItem(),
                         onClick = { onBookClick(book.id) },
                         onDelete = { toDelete = book }
                     )
@@ -165,6 +174,7 @@ fun MyListScreen(
 @Composable
 private fun BookCard(
     book: BookWithProgress,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -173,12 +183,34 @@ private fun BookCard(
     val fraction = if (total > 0) (current.toFloat() / total).coerceIn(0f, 1f) else 0f
     val percent = (fraction * 100).roundToInt()
 
+    // Smoothly animate the progress bar whenever the page changes.
+    val animatedFraction by animateFloatAsState(
+        targetValue = fraction,
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        label = "progress"
+    )
+
+    // Press feedback: the card shrinks slightly while it's held down.
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = tween(durationMillis = 120),
+        label = "pressScale"
+    )
+
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(20.dp),
         color = Color.White,
         border = BorderStroke(1.dp, Paper200),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
     ) {
         Row(
             Modifier.padding(14.dp),
@@ -256,7 +288,7 @@ private fun BookCard(
                 if (total > 0) {
                     Spacer(Modifier.height(6.dp))
                     LinearProgressIndicator(
-                        progress = { fraction },
+                        progress = { animatedFraction },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(6.dp),

@@ -1,6 +1,14 @@
 package com.clasxc.bookmarks.ui.detail
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.lazy.itemsIndexed
 import android.app.Application
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,7 +82,7 @@ fun BookDetailScreen(
         }
     }
 
-    // Show "Logged" on the button for 1.5 seconds, then go back to "Log".
+    // Show "Logged ✓" for 1.5 seconds, then go back to "Log".
     LaunchedEffect(justLogged) {
         if (justLogged) {
             delay(1500)
@@ -175,7 +183,17 @@ fun BookDetailScreen(
                 enabled = pageValue != null,
                 modifier = Modifier.padding(start = 12.dp)
             ) {
-                Text(if (justLogged) "Logged ✓" else "Log")
+                // The label slides up and fades when it changes to "Logged ✓".
+                AnimatedContent(
+                    targetState = justLogged,
+                    transitionSpec = {
+                        (fadeIn() + slideInVertically { it / 2 }) togetherWith
+                                (fadeOut() + slideOutVertically { -it / 2 })
+                    },
+                    label = "logLabel"
+                ) { logged ->
+                    Text(if (logged) "Logged ✓" else "Log")
+                }
             }
         }
 
