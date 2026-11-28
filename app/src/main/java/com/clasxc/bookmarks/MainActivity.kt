@@ -1,4 +1,18 @@
 package com.clasxc.bookmarks
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.clasxc.bookmarks.ui.detail.BookDetailScreen
+import com.clasxc.bookmarks.ui.history.HistoryScreen
+import com.clasxc.bookmarks.ui.mylist.MyListScreen
 import com.clasxc.bookmarks.data.AppDatabase
 import com.clasxc.bookmarks.data.Book
 import kotlinx.coroutines.launch
@@ -26,19 +40,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.clasxc.bookmarks.ui.detail.BookDetailScreen
 import com.clasxc.bookmarks.ui.mylist.MyListScreen
-
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-
 import com.clasxc.bookmarks.ui.detail.BookDetailScreen
+import com.clasxc.bookmarks.ui.history.HistoryScreen
 import com.clasxc.bookmarks.ui.mylist.MyListScreen
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,13 +60,24 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+                    var showHistory by rememberSaveable { mutableStateOf(false) }
+
                     Box(Modifier.padding(innerPadding)) {
                         val id = selectedId
-                        if (id == null) {
-                            MyListScreen(onBookClick = { selectedId = it })
-                        } else {
-                            BackHandler { selectedId = null }
-                            BookDetailScreen(bookId = id, onBack = { selectedId = null })
+                        when {
+                            id == null -> MyListScreen(onBookClick = { selectedId = it })
+                            showHistory -> {
+                                BackHandler { showHistory = false }
+                                HistoryScreen(bookId = id, onBack = { showHistory = false })
+                            }
+                            else -> {
+                                BackHandler { selectedId = null }
+                                BookDetailScreen(
+                                    bookId = id,
+                                    onBack = { selectedId = null },
+                                    onHistory = { showHistory = true }
+                                )
+                            }
                         }
                     }
                 }

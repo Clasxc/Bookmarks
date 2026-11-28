@@ -12,9 +12,18 @@ class BookRepository(private val db: AppDatabase) {
     fun observeCurrentPage(bookId: Long): Flow<Int?> =
         db.historyDao().observeCurrentPage(bookId)
 
-    suspend fun savePage(bookId: Long, page: Int, readingTime: Long = System.currentTimeMillis()) {
+    fun observeHistory(bookId: Long): Flow<List<HistoryEntry>> =
+        db.historyDao().observeForBook(bookId)
+
+    suspend fun savePage(bookId: Long, page: Int, readingTime: Long) {
         db.historyDao().insert(
             HistoryEntry(bookId = bookId, page = page, readingTime = readingTime)
         )
     }
+
+    suspend fun updateEntry(entry: HistoryEntry) =
+        db.historyDao().update(entry)
+
+    suspend fun deleteEntry(entry: HistoryEntry) =
+        db.historyDao().delete(entry)
 }

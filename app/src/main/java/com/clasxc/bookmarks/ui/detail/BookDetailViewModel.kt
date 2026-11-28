@@ -24,9 +24,9 @@ class BookDetailViewModel(app: Application, private val bookId: Long) : AndroidV
         repo.observeCurrentPage(bookId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun savePage(page: Int) {
+    fun savePage(page: Int, readingTime: Long) {
         viewModelScope.launch {
-            repo.savePage(bookId, page)
+            repo.savePage(bookId, page, readingTime)
         }
     }
 }

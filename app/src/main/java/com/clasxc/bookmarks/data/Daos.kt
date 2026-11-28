@@ -4,20 +4,33 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+
+data class BookWithProgress(
+    val id: Long,
+    val title: String,
+    val author: String?,
+    val coverPath: String?,
+    val totalPages: Int?,
+    val genre: String,
+    val currentPage: Int?
+)
 
 @Dao
 interface BookDao {
     @Query("SELECT * FROM books ORDER BY title")
     fun observeAll(): Flow<List<Book>>
+
     @Query("""
-    SELECT b.id, b.title, b.author, b.coverPath, b.totalPages, b.genre,
-           (SELECT h.page FROM history h WHERE h.bookId = b.id
-            ORDER BY h.readingTime DESC, h.savedTime DESC LIMIT 1) AS currentPage
-    FROM books b
-    ORDER BY b.title
-""")
+        SELECT b.id, b.title, b.author, b.coverPath, b.totalPages, b.genre,
+               (SELECT h.page FROM history h WHERE h.bookId = b.id
+                ORDER BY h.readingTime DESC, h.savedTime DESC LIMIT 1) AS currentPage
+        FROM books b
+        ORDER BY b.title
+    """)
     fun observeWithProgress(): Flow<List<BookWithProgress>>
+
     @Query("SELECT * FROM books WHERE id = :id")
     fun observeById(id: Long): Flow<Book?>
 
@@ -39,15 +52,9 @@ interface HistoryDao {
     @Insert
     suspend fun insert(entry: HistoryEntry): Long
 
-    @Query("DELETE FROM history WHERE id = :id")
-    suspend fun deleteById(id: Long)
+    @Update
+    suspend fun update(entry: HistoryEntry)
+
+    @Delete
+    suspend fun delete(entry: HistoryEntry)
 }
-data class BookWithProgress(
-    val id: Long,
-    val title: String,
-    val author: String?,
-    val coverPath: String?,
-    val totalPages: Int?,
-    val genre: String,
-    val currentPage: Int?
-)
