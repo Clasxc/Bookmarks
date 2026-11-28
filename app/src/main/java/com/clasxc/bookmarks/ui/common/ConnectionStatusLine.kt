@@ -15,13 +15,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.clasxc.bookmarks.data.ConnStatus
 import com.clasxc.bookmarks.ui.theme.Amber500
+import com.clasxc.bookmarks.ui.theme.Emerald600
 import com.clasxc.bookmarks.ui.theme.Rose600
-import com.clasxc.bookmarks.ui.theme.Sage600
 
 @Composable
 fun ConnectionStatusLine(status: ConnStatus, modifier: Modifier = Modifier) {
     val target = when (status) {
-        ConnStatus.ONLINE -> Sage600
+        ConnStatus.ONLINE -> Emerald600
         ConnStatus.LIMITED -> Amber500
         ConnStatus.OFFLINE -> Rose600
     }

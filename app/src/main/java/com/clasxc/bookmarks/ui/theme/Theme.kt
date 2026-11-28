@@ -18,7 +18,7 @@ private val LightColors = lightColorScheme(
     onBackground = Ink900,
     surface = Color.White,
     onSurface = Ink900,
-    surfaceVariant = Paper200,
+    surfaceVariant = Paper100,
     onSurfaceVariant = Ink700,
     outline = Paper300,
     error = Rose600,
@@ -26,21 +26,21 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF9DB8A9),
-    onPrimary = Ink900,
-    primaryContainer = Sage700,
-    onPrimaryContainer = Sage100,
-    secondary = Paper300,
-    onSecondary = Ink900,
-    background = Color(0xFF1C1917),
-    onBackground = Paper50,
-    surface = Color(0xFF292524),
-    onSurface = Paper50,
-    surfaceVariant = Color(0xFF3A3532),
-    onSurfaceVariant = Paper300,
-    outline = Color(0xFF57534E),
+    primary = CoralDark,
+    onPrimary = DarkBackground,
+    primaryContainer = Color(0xFF3A2A24),
+    onPrimaryContainer = Color(0xFFF6E3DA),
+    secondary = DarkMuted,
+    onSecondary = DarkBackground,
+    background = DarkBackground,
+    onBackground = DarkText,
+    surface = DarkCard,
+    onSurface = DarkText,
+    surfaceVariant = DarkBorder,
+    onSurfaceVariant = DarkMuted,
+    outline = DarkBorder,
     error = Rose300,
-    onError = Ink900
+    onError = DarkBackground
 )
 
 @Composable
