@@ -1,12 +1,15 @@
 package com.clasxc.bookmarks.ui.mylist
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -35,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,8 +53,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.clasxc.bookmarks.data.BookWithProgress
 import com.clasxc.bookmarks.ui.common.CoverImage
@@ -60,6 +62,7 @@ import com.clasxc.bookmarks.ui.theme.Ink900
 import com.clasxc.bookmarks.ui.theme.Paper100
 import com.clasxc.bookmarks.ui.theme.Paper200
 import com.clasxc.bookmarks.ui.theme.Sage600
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 @Composable
@@ -142,13 +145,14 @@ fun MyListScreen(
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(books, key = { it.id }) { book ->
-                    BookCard(
-                        book = book,
-                        modifier = Modifier.animateItem(),
-                        onClick = { onBookClick(book.id) },
-                        onDelete = { toDelete = book }
-                    )
+                itemsIndexed(books, key = { _, book -> book.id }) { index, book ->
+                    EnterAnimated(index = index, modifier = Modifier.animateItem()) {
+                        BookCard(
+                            book = book,
+                            onClick = { onBookClick(book.id) },
+                            onDelete = { toDelete = book }
+                        )
+                    }
                 }
             }
         }
@@ -170,10 +174,37 @@ fun MyListScreen(
     }
 }
 
+// Staggered entrance: each row rises and fades in, 35 ms after the one above it.
+// Only the first 10 rows are staggered, so long shelves don't wait.
+@Composable
+private fun EnterAnimated(
+    index: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(minOf(index, 10) * 35L)
+        shown = true
+    }
+    val progress by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow),
+        label = "enter"
+    )
+    Box(
+        modifier.graphicsLayer {
+            alpha = progress
+            translationY = (1f - progress) * 12.dp.toPx()
+        }
+    ) {
+        content()
+    }
+}
+
 @Composable
 private fun BookCard(
     book: BookWithProgress,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -182,12 +213,24 @@ private fun BookCard(
     val fraction = if (total > 0) (current.toFloat() / total).coerceIn(0f, 1f) else 0f
     val percent = (fraction * 100).roundToInt()
 
-    // Smoothly animate the progress bar whenever the page changes.
+    // Progress bar glides to the new value.
     val animatedFraction by animateFloatAsState(
         targetValue = fraction,
-        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 700),
         label = "progress"
     )
+
+    // Pulse: the card swells slightly when its page changes, but not on first draw.
+    val pulse = remember { Animatable(1f) }
+    var firstDraw by remember { mutableStateOf(true) }
+    LaunchedEffect(current) {
+        if (firstDraw) {
+            firstDraw = false
+        } else {
+            pulse.animateTo(1.03f, tween(120))
+            pulse.animateTo(1f, spring(dampingRatio = 0.5f))
+        }
+    }
 
     // Press feedback: the card shrinks slightly while it's held down.
     val interaction = remember { MutableInteractionSource() }
@@ -204,11 +247,12 @@ private fun BookCard(
         shape = RoundedCornerShape(20.dp),
         color = Color.White,
         border = BorderStroke(1.dp, Paper200),
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
+                val s = pressScale * pulse.value
+                scaleX = s
+                scaleY = s
             }
     ) {
         Row(
@@ -276,7 +320,7 @@ private fun BookCard(
                     )
                     if (total > 0) {
                         Text(
-                            "$percent%",
+                            "${(animatedFraction * 100).roundToInt()}%",
                             style = MaterialTheme.typography.labelMedium,
                             color = Sage600,
                             fontWeight = FontWeight.Bold

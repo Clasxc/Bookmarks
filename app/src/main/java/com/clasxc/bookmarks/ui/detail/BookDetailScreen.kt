@@ -7,6 +7,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -46,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -58,6 +62,8 @@ import com.clasxc.bookmarks.ui.common.ReadingTimeFields
 import com.clasxc.bookmarks.ui.theme.Ink500
 import com.clasxc.bookmarks.ui.theme.Ink700
 import com.clasxc.bookmarks.ui.theme.Paper100
+import com.clasxc.bookmarks.ui.theme.Paper200
+import com.clasxc.bookmarks.ui.theme.Sage600
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -110,6 +116,27 @@ fun BookDetailScreen(
 
     val total = b.totalPages
     val shownPage = pageValue ?: 0
+    val fraction = if (total != null && total > 0) {
+        (shownPage.toFloat() / total).coerceIn(0f, 1f)
+    } else 0f
+
+    val animatedFraction by animateFloatAsState(
+        targetValue = fraction,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f),
+        label = "detailProgress"
+    )
+
+    // Press compression on the Log button, and a small swell on the page label.
+    val logScale by animateFloatAsState(
+        targetValue = if (justLogged) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.6f),
+        label = "logScale"
+    )
+    val labelScale by animateFloatAsState(
+        targetValue = if (justLogged) 1.06f else 1f,
+        animationSpec = spring(dampingRatio = 0.5f),
+        label = "labelScale"
+    )
 
     Column(
         Modifier
@@ -168,7 +195,7 @@ fun BookDetailScreen(
 
         DescriptionBlock(b.description)
 
-        // Logging card: slider, date, time, and the Log button.
+        // Logging card: page, progress, slider, date, time, and the Log button.
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -187,10 +214,23 @@ fun BookDetailScreen(
                 Text(
                     if (total != null) "Page $shownPage of $total" else "Page $shownPage",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = labelScale
+                        scaleY = labelScale
+                    }
                 )
 
                 if (total != null && total > 0) {
+                    LinearProgressIndicator(
+                        progress = { animatedFraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp),
+                        color = Sage600,
+                        trackColor = Paper200
+                    )
+
                     Slider(
                         value = shownPage.toFloat(),
                         onValueChange = {
@@ -237,7 +277,12 @@ fun BookDetailScreen(
                             }
                         },
                         enabled = pageValue != null,
-                        modifier = Modifier.padding(start = 12.dp)
+                        modifier = Modifier
+                            .padding(start = 12.dp)
+                            .graphicsLayer {
+                                scaleX = logScale
+                                scaleY = logScale
+                            }
                     ) {
                         AnimatedContent(
                             targetState = justLogged,
