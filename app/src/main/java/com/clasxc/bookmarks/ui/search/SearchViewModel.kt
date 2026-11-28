@@ -23,6 +23,18 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading
 
+    // Descriptions fetched so far, keyed by search result key. Empty string means none found.
+    private val _descriptions = MutableStateFlow<Map<String, String>>(emptyMap())
+    val descriptions: StateFlow<Map<String, String>> = _descriptions
+
+    // Result keys whose description is being fetched right now.
+    private val _loadingDescriptions = MutableStateFlow<Set<String>>(emptySet())
+    val loadingDescriptions: StateFlow<Set<String>> = _loadingDescriptions
+
+    // Result keys whose description is currently shown.
+    private val _expanded = MutableStateFlow<Set<String>>(emptySet())
+    val expanded: StateFlow<Set<String>> = _expanded
+
     private var lastRequestAt = 0L
 
     fun search(query: String) {
@@ -45,12 +57,39 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
             if (result.isSuccess) {
                 val list = result.getOrDefault(emptyList())
                 _results.value = list
+                _descriptions.value = emptyMap()
+                _expanded.value = emptySet()
                 if (list.isEmpty()) _status.value = "No matches."
             } else {
                 _results.value = emptyList()
                 _status.value = "Couldn't reach Open Library. Try again, or add the book manually."
             }
             _loading.value = false
+        }
+    }
+
+    // Shows or hides a result's description. Fetches it only the first time it's opened.
+    fun toggleDescription(r: SearchResult) {
+        val key = r.key
+        if (_expanded.value.contains(key)) {
+            _expanded.value = _expanded.value - key
+            return
+        }
+        _expanded.value = _expanded.value + key
+
+        if (_descriptions.value.containsKey(key)) return
+
+        val work = r.workKey
+        if (work == null) {
+            _descriptions.value = _descriptions.value + (key to "")
+            return
+        }
+
+        viewModelScope.launch {
+            _loadingDescriptions.value = _loadingDescriptions.value + key
+            val text = OpenLibrary.fetchDescription(work).orEmpty()
+            _descriptions.value = _descriptions.value + (key to text)
+            _loadingDescriptions.value = _loadingDescriptions.value - key
         }
     }
 

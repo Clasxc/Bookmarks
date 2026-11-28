@@ -41,6 +41,9 @@ fun SearchScreen(onBack: () -> Unit, vm: SearchViewModel = viewModel()) {
     val results by vm.results.collectAsState()
     val status by vm.status.collectAsState()
     val loading by vm.loading.collectAsState()
+    val descriptions by vm.descriptions.collectAsState()
+    val loadingDescriptions by vm.loadingDescriptions.collectAsState()
+    val expanded by vm.expanded.collectAsState()
     var added by remember { mutableStateOf<String?>(null) }
     var viewerUrl by remember { mutableStateOf<String?>(null) }
 
@@ -100,6 +103,27 @@ fun SearchScreen(onBack: () -> Unit, vm: SearchViewModel = viewModel()) {
                             "ISBN: ${r.isbn ?: "none listed"}",
                             style = MaterialTheme.typography.bodySmall
                         )
+
+                        val isOpen = expanded.contains(r.key)
+                        val isLoading = loadingDescriptions.contains(r.key)
+                        TextButton(onClick = { vm.toggleDescription(r) }) {
+                            Text(
+                                when {
+                                    isLoading -> "Loading description..."
+                                    isOpen -> "Hide description"
+                                    else -> "Read description"
+                                }
+                            )
+                        }
+
+                        if (isOpen && !isLoading) {
+                            val text = descriptions[r.key].orEmpty()
+                            Text(
+                                text.ifBlank { "No description available." },
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+
                         Button(onClick = { vm.addResult(r) { added = r.title } }) {
                             Text("Add")
                         }
