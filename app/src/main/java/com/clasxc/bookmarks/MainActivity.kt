@@ -1,6 +1,5 @@
 package com.clasxc.bookmarks
 
-import androidx.compose.runtime.remember
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -32,27 +31,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.clasxc.bookmarks.data.ConnectionMonitor
 import com.clasxc.bookmarks.ui.add.AddBookScreen
 import com.clasxc.bookmarks.ui.common.ConnectionStatusLine
 import com.clasxc.bookmarks.ui.detail.BookDetailScreen
+import com.clasxc.bookmarks.ui.discover.DiscoverScreen
 import com.clasxc.bookmarks.ui.history.HistoryScreen
 import com.clasxc.bookmarks.ui.mylist.MyListScreen
 import com.clasxc.bookmarks.ui.search.SearchScreen
+import com.clasxc.bookmarks.ui.theme.BookmarksTheme
 import com.clasxc.bookmarks.ui.theme.Ink500
 import com.clasxc.bookmarks.ui.theme.Ink900
 import com.clasxc.bookmarks.ui.theme.Paper100
-import com.clasxc.bookmarks.ui.theme.Paper200
 import com.clasxc.bookmarks.ui.theme.Sage600
-import com.clasxc.bookmarks.ui.theme.BookmarksTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +72,6 @@ class MainActivity : ComponentActivity() {
                 var showSearch by rememberSaveable { mutableStateOf(false) }
                 var showScan by remember { mutableStateOf(false) }
 
-                // The bottom bar shows only on the two primary tabs, as in the design.
                 val showBottomBar = selectedId == null && !showAdd && !showSearch
 
                 BackHandler(enabled = selectedId == null && tab == 1) { tab = 0 }
@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
                                         onCancel = { showAdd = false }
                                     )
                                 }
-                                id == null && tab == 1 -> DiscoverPlaceholder()
+                                id == null && tab == 1 -> DiscoverScreen()
                                 id == null -> MyListScreen(
                                     onBookClick = { selectedId = it },
                                     onAddClick = { showAdd = true },
@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
                     AlertDialog(
                         onDismissRequest = { showScan = false },
                         title = { Text("ISBN scanner") },
-                        text = { Text("Camera scanning is the next step. The button is in place.") },
+                        text = { Text("Camera scanning is the next step.") },
                         confirmButton = {
                             TextButton(onClick = { showScan = false }) { Text("OK") }
                         }
@@ -159,10 +159,7 @@ private fun BottomBar(tab: Int, onTab: (Int) -> Unit, onScan: () -> Unit) {
             onClick = { onTab(0) }
         )
 
-        ScanPill(
-            onClick = onScan,
-            modifier = Modifier.weight(1f)
-        )
+        ScanPill(onClick = onScan, modifier = Modifier.weight(1f))
 
         NavItem(
             label = "Discover",
@@ -177,7 +174,7 @@ private fun BottomBar(tab: Int, onTab: (Int) -> Unit, onScan: () -> Unit) {
 @Composable
 private fun NavItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     selected: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -223,18 +220,6 @@ private fun ScanPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 .clip(RoundedCornerShape(50))
                 .background(Color(0xFFFDEED0))
                 .padding(horizontal = 6.dp, vertical = 2.dp)
-        )
-    }
-}
-
-@Composable
-private fun DiscoverPlaceholder() {
-    Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text("Discover", style = MaterialTheme.typography.headlineLarge, color = Ink900)
-        Text(
-            "Browse by genre. Coming in the next step.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Ink500
         )
     }
 }

@@ -21,22 +21,25 @@ data class SearchResult(
 object OpenLibrary {
     // Replace the email with your own, as Open Library asks clients to identify themselves.
     private const val USER_AGENT = "BookmarksApp/0.1 (personal project; contact: your-email@example.com)"
+    private const val FIELDS = "key,title,author_name,number_of_pages_median,subject,isbn,cover_i"
 
-    suspend fun search(query: String): Result<List<SearchResult>> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String): Result<List<SearchResult>> =
+        runSearch("https://openlibrary.org/search.json?q=${enc(query)}&limit=20&fields=$FIELDS")
+
+    suspend fun searchBySubject(subject: String): Result<List<SearchResult>> =
+        runSearch("https://openlibrary.org/search.json?subject=${enc(subject)}&limit=20&fields=$FIELDS")
+
+    private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
+
+    private suspend fun runSearch(url: String): Result<List<SearchResult>> = withContext(Dispatchers.IO) {
         val result = runCatching {
-            val encoded = URLEncoder.encode(query, "UTF-8")
-            val url = URL(
-                "https://openlibrary.org/search.json?q=$encoded&limit=20" +
-                        "&fields=key,title,author_name,number_of_pages_median,subject,isbn,cover_i"
-            )
-            val conn = url.openConnection() as HttpURLConnection
+            val conn = URL(url).openConnection() as HttpURLConnection
             conn.setRequestProperty("User-Agent", USER_AGENT)
             conn.connectTimeout = 10_000
             conn.readTimeout = 10_000
             try {
                 if (conn.responseCode != 200) error("HTTP ${conn.responseCode}")
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                parse(body)
+                parse(conn.inputStream.bufferedReader().use { it.readText() })
             } finally {
                 conn.disconnect()
             }

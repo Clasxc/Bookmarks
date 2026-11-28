@@ -34,11 +34,22 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE id = :id")
     fun observeById(id: Long): Flow<Book?>
 
+    @Query("SELECT COUNT(*) FROM books WHERE isbn = :isbn")
+    suspend fun countByIsbn(isbn: String): Int
+
+    @Query("""
+        SELECT COUNT(*) FROM books
+        WHERE LOWER(title) = LOWER(:title)
+          AND LOWER(COALESCE(author, '')) = LOWER(:author)
+    """)
+    suspend fun countByTitleAuthor(title: String, author: String): Int
+
     @Insert
     suspend fun insert(book: Book): Long
 
     @Delete
     suspend fun delete(book: Book)
+
     @Query("DELETE FROM books WHERE id = :bookId")
     suspend fun deleteById(bookId: Long)
 }
@@ -51,9 +62,6 @@ interface HistoryDao {
     @Query("SELECT page FROM history WHERE bookId = :bookId ORDER BY readingTime DESC, savedTime DESC LIMIT 1")
     fun observeCurrentPage(bookId: Long): Flow<Int?>
 
-    @Query("DELETE FROM history WHERE bookId = :bookId")
-    suspend fun deleteAllForBook(bookId: Long)
-
     @Insert
     suspend fun insert(entry: HistoryEntry): Long
 
@@ -62,4 +70,10 @@ interface HistoryDao {
 
     @Delete
     suspend fun delete(entry: HistoryEntry)
+
+    @Query("DELETE FROM history WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM history WHERE bookId = :bookId")
+    suspend fun deleteAllForBook(bookId: Long)
 }

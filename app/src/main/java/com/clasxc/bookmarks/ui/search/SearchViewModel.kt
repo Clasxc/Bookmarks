@@ -23,15 +23,13 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading
 
-    // Descriptions fetched so far, keyed by search result key. Empty string means none found.
+    // Descriptions already fetched, keyed by result key. An empty string means none was found.
     private val _descriptions = MutableStateFlow<Map<String, String>>(emptyMap())
     val descriptions: StateFlow<Map<String, String>> = _descriptions
 
-    // Result keys whose description is being fetched right now.
     private val _loadingDescriptions = MutableStateFlow<Set<String>>(emptySet())
     val loadingDescriptions: StateFlow<Set<String>> = _loadingDescriptions
 
-    // Result keys whose description is currently shown.
     private val _expanded = MutableStateFlow<Set<String>>(emptySet())
     val expanded: StateFlow<Set<String>> = _expanded
 
@@ -68,7 +66,6 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // Shows or hides a result's description. Fetches it only the first time it's opened.
     fun toggleDescription(r: SearchResult) {
         val key = r.key
         if (_expanded.value.contains(key)) {
@@ -93,10 +90,22 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // Uses the description already on screen. Fetches it only if the user never opened it.
     fun addResult(r: SearchResult, onDone: () -> Unit) {
         viewModelScope.launch {
-            repo.addFromSearch(r)
-            onDone()
+            val description = descriptionFor(r)
+            val added = repo.addFromSearch(r, description)
+            if (added) {
+                onDone()
+            } else {
+                _status.value = "\"${r.title}\" is already in My List."
+            }
         }
+    }
+
+    private suspend fun descriptionFor(r: SearchResult): String? {
+        _descriptions.value[r.key]?.let { return it.ifBlank { null } }
+        val work = r.workKey ?: return null
+        return OpenLibrary.fetchDescription(work)
     }
 }
