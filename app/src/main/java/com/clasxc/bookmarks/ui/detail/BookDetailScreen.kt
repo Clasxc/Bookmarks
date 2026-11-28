@@ -1,7 +1,5 @@
 package com.clasxc.bookmarks.ui.detail
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.lazy.itemsIndexed
 import android.app.Application
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -9,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,15 +15,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,6 +55,9 @@ import com.clasxc.bookmarks.ui.common.CoverImage
 import com.clasxc.bookmarks.ui.common.CoverViewer
 import com.clasxc.bookmarks.ui.common.DescriptionBlock
 import com.clasxc.bookmarks.ui.common.ReadingTimeFields
+import com.clasxc.bookmarks.ui.theme.Ink500
+import com.clasxc.bookmarks.ui.theme.Ink700
+import com.clasxc.bookmarks.ui.theme.Paper100
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -102,107 +114,153 @@ fun BookDetailScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onBack) { Text("Back") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Ink700)
+            }
+            Spacer(Modifier.weight(1f))
             TextButton(onClick = onHistory) { Text("History") }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Hero: cover, genre, title, author.
+        Row(verticalAlignment = Alignment.Top) {
             b.coverPath?.let { url ->
                 CoverImage(
                     url = url,
                     modifier = Modifier
-                        .size(width = 72.dp, height = 100.dp)
+                        .size(width = 96.dp, height = 136.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .clickable { showCover = true }
                 )
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(16.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(b.title, style = MaterialTheme.typography.headlineSmall)
-                b.author?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Paper100
+                ) {
+                    Text(
+                        b.genre,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Ink700
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    b.title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                b.author?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Ink500
+                    )
+                }
             }
         }
 
         DescriptionBlock(b.description)
 
-        Text(
-            if (total != null) "Page $shownPage of $total" else "Page $shownPage",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        if (total != null && total > 0) {
-            Slider(
-                value = shownPage.toFloat(),
-                onValueChange = {
-                    val v = it.roundToInt()
-                    pageValue = v
-                    pageText = v.toString()
-                },
-                valueRange = 0f..total.toFloat(),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        // Reading time: changes only when you pick it, or press Reset.
-        ReadingTimeFields(
-            readingTime = readingTime,
-            onChange = { readingTime = it },
+        // Logging card: slider, date, time, and the Log button.
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             modifier = Modifier.fillMaxWidth()
-        )
-        TextButton(onClick = { readingTime = System.currentTimeMillis() }) {
-            Text("Reset to current time")
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = pageText,
-                onValueChange = { input ->
-                    pageText = input.filter { it.isDigit() }
-                    pageText.toIntOrNull()?.let {
-                        if (total == null || it <= total) pageValue = it
-                    }
-                },
-                label = { Text("Page") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                ),
-                modifier = Modifier.weight(1f)
-            )
-            Button(
-                onClick = {
-                    pageValue?.let {
-                        vm.savePage(it, readingTime)
-                        justLogged = true
-                    }
-                },
-                enabled = pageValue != null,
-                modifier = Modifier.padding(start = 12.dp)
+        ) {
+            Column(
+                Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // The label slides up and fades when it changes to "Logged ✓".
-                AnimatedContent(
-                    targetState = justLogged,
-                    transitionSpec = {
-                        (fadeIn() + slideInVertically { it / 2 }) togetherWith
-                                (fadeOut() + slideOutVertically { -it / 2 })
-                    },
-                    label = "logLabel"
-                ) { logged ->
-                    Text(if (logged) "Logged ✓" else "Log")
+                Text(
+                    "CURRENT PAGE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Ink500
+                )
+                Text(
+                    if (total != null) "Page $shownPage of $total" else "Page $shownPage",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                if (total != null && total > 0) {
+                    Slider(
+                        value = shownPage.toFloat(),
+                        onValueChange = {
+                            val v = it.roundToInt()
+                            pageValue = v
+                            pageText = v.toString()
+                        },
+                        valueRange = 0f..total.toFloat(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                ReadingTimeFields(
+                    readingTime = readingTime,
+                    onChange = { readingTime = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(onClick = { readingTime = System.currentTimeMillis() }) {
+                    Text("Reset to current time")
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = pageText,
+                        onValueChange = { input ->
+                            pageText = input.filter { it.isDigit() }
+                            pageText.toIntOrNull()?.let {
+                                if (total == null || it <= total) pageValue = it
+                            }
+                        },
+                        label = { Text("Page") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            pageValue?.let {
+                                vm.savePage(it, readingTime)
+                                justLogged = true
+                            }
+                        },
+                        enabled = pageValue != null,
+                        modifier = Modifier.padding(start = 12.dp)
+                    ) {
+                        AnimatedContent(
+                            targetState = justLogged,
+                            transitionSpec = {
+                                (fadeIn() + slideInVertically { it / 2 }) togetherWith
+                                        (fadeOut() + slideOutVertically { -it / 2 })
+                            },
+                            label = "logLabel"
+                        ) { logged ->
+                            Text(if (logged) "Logged ✓" else "Log")
+                        }
+                    }
                 }
             }
         }
 
-        TextButton(onClick = { confirmReset = true }) {
-            Text("Reset progress", color = MaterialTheme.colorScheme.error)
-        }
-
-        TextButton(onClick = { confirmDelete = true }) {
-            Text("Delete book", color = MaterialTheme.colorScheme.error)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { confirmReset = true }) {
+                Text("Reset progress", color = MaterialTheme.colorScheme.error)
+            }
+            TextButton(onClick = { confirmDelete = true }) {
+                Text("Delete book", color = MaterialTheme.colorScheme.error)
+            }
         }
     }
 
