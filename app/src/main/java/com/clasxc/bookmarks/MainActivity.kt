@@ -1,5 +1,6 @@
 package com.clasxc.bookmarks
 
+import com.clasxc.bookmarks.ui.search.SearchScreen
 import com.clasxc.bookmarks.ui.add.AddBookScreen
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
@@ -63,10 +64,15 @@ class MainActivity : ComponentActivity() {
                     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
                     var showHistory by rememberSaveable { mutableStateOf(false) }
                     var showAdd by rememberSaveable { mutableStateOf(false) }
+                    var showSearch by rememberSaveable { mutableStateOf(false) }
 
                     Box(Modifier.padding(innerPadding)) {
                         val id = selectedId
                         when {
+                            showSearch -> {
+                                BackHandler { showSearch = false }
+                                SearchScreen(onBack = { showSearch = false })
+                            }
                             showAdd -> {
                                 BackHandler { showAdd = false }
                                 AddBookScreen(
@@ -76,7 +82,8 @@ class MainActivity : ComponentActivity() {
                             }
                             id == null -> MyListScreen(
                                 onBookClick = { selectedId = it },
-                                onAddClick = { showAdd = true }
+                                onAddClick = { showAdd = true },
+                                onSearchClick = { showSearch = true }
                             )
                             showHistory -> {
                                 BackHandler { showHistory = false }

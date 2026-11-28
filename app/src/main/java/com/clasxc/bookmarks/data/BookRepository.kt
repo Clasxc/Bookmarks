@@ -38,6 +38,18 @@ class BookRepository(private val db: AppDatabase) {
             HistoryEntry(bookId = bookId, page = page, readingTime = readingTime)
         )
     }
+    suspend fun addFromSearch(r: SearchResult) {
+        db.bookDao().insert(
+            Book(
+                title = r.title,
+                author = r.author,
+                totalPages = r.totalPages,
+                isbn = r.isbn,
+                rawSubjects = r.subjects.joinToString(","),
+                source = "API"
+            )
+        )
+    }
 
     suspend fun updateEntry(entry: HistoryEntry) =
         db.historyDao().update(entry)

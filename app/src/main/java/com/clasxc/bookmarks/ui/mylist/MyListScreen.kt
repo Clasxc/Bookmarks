@@ -37,19 +37,25 @@ import com.clasxc.bookmarks.data.BookWithProgress
 fun MyListScreen(
     vm: MyListViewModel = viewModel(),
     onBookClick: (Long) -> Unit,
-    onAddClick: () -> Unit
+    onAddClick: () -> Unit,
+    onSearchClick: () -> Unit
 ) {
     val books by vm.books.collectAsState()
     var toDelete by remember { mutableStateOf<BookWithProgress?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        Button(
-            onClick = onAddClick,
-            modifier = Modifier
+        Row(
+            Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("+ Add your own book")
+            Button(onClick = onAddClick, modifier = Modifier.weight(1f)) {
+                Text("+ Add manually")
+            }
+            Button(onClick = onSearchClick, modifier = Modifier.weight(1f)) {
+                Text("Search online")
+            }
         }
 
         if (books.isEmpty()) {
