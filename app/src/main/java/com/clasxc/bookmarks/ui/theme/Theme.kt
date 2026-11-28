@@ -43,17 +43,11 @@ private val DarkColors = darkColorScheme(
     onError = DarkBackground
 )
 
-// mode: 0 = device, 1 = light, 2 = dark
 @Composable
 fun BookmarksTheme(
-    mode: Int = 0,
+    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val darkTheme = when (mode) {
-        1 -> false
-        2 -> true
-        else -> isSystemInDarkTheme()
-    }
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = AppTypography,

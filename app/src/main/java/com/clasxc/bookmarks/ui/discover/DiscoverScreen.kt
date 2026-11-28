@@ -59,7 +59,7 @@ fun DiscoverScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .padding(start = 20.dp, end = 20.dp, top = 44.dp, bottom = 16.dp)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
         Text("Discover", style = MaterialTheme.typography.headlineLarge)
         Text(
