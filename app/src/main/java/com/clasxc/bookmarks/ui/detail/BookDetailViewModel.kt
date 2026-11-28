@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
 
 class BookDetailViewModel(app: Application, private val bookId: Long) : AndroidViewModel(app) {
     private val repo = BookRepository(AppDatabase.get(app))
@@ -22,8 +23,8 @@ class BookDetailViewModel(app: Application, private val bookId: Long) : AndroidV
 
     val currentPage: StateFlow<Int?> =
         repo.observeCurrentPage(bookId)
+            .map { it ?: 0 }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
     fun savePage(page: Int, readingTime: Long) {
         viewModelScope.launch {
             repo.savePage(bookId, page, readingTime)

@@ -14,12 +14,11 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.clasxc.bookmarks.ui.common.ReadingTimeFields
@@ -44,22 +42,27 @@ fun BookDetailScreen(bookId: Long, onBack: () -> Unit, onHistory: () -> Unit) {
     val book by vm.book.collectAsState()
     val current by vm.currentPage.collectAsState()
 
-    val b = book ?: run {
+    // These survive recomposition and are NOT reset when a page is logged.
+    var pageValue by rememberSaveable(bookId) { mutableStateOf<Int?>(null) }
+    var pageText by rememberSaveable(bookId) { mutableStateOf("") }
+    var readingTime by rememberSaveable(bookId) { mutableStateOf(System.currentTimeMillis()) }
+
+    // Load the saved page once, when it first arrives from the database.
+    LaunchedEffect(current) {
+        if (pageValue == null && current != null) {
+            pageValue = current
+            pageText = current.toString()
+        }
+    }
+
+    val b = book
+    if (b == null) {
         Text("Loading...", modifier = Modifier.padding(16.dp))
         return
     }
 
     val total = b.totalPages
-    val shown = current ?: 0
-
-    var pageValue by remember(current) { mutableIntStateOf(shown) }
-    var pageText by remember(current) { mutableStateOf(shown.toString()) }
-    var readingTime by remember(current) { mutableLongStateOf(System.currentTimeMillis()) }
-
-    fun save(page: Int) {
-        vm.savePage(page, readingTime)
-        readingTime = System.currentTimeMillis()
-    }
+    val shownPage = pageValue ?: 0
 
     Column(
         Modifier
@@ -76,28 +79,32 @@ fun BookDetailScreen(bookId: Long, onBack: () -> Unit, onHistory: () -> Unit) {
         b.author?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 
         Text(
-            if (total != null) "Page $pageValue of $total" else "Page $pageValue",
+            if (total != null) "Page $shownPage of $total" else "Page $shownPage",
             style = MaterialTheme.typography.titleMedium
         )
 
         if (total != null && total > 0) {
             Slider(
-                value = pageValue.toFloat(),
+                value = shownPage.toFloat(),
                 onValueChange = {
-                    pageValue = it.roundToInt()
-                    pageText = pageValue.toString()
+                    val v = it.roundToInt()
+                    pageValue = v
+                    pageText = v.toString()
                 },
                 valueRange = 0f..total.toFloat(),
-                onValueChangeFinished = { save(pageValue) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
+        // Reading time: changes only when you pick it, or press Reset.
         ReadingTimeFields(
             readingTime = readingTime,
             onChange = { readingTime = it },
             modifier = Modifier.fillMaxWidth()
         )
+        TextButton(onClick = { readingTime = System.currentTimeMillis() }) {
+            Text("Reset to current time")
+        }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
@@ -114,14 +121,16 @@ fun BookDetailScreen(bookId: Long, onBack: () -> Unit, onHistory: () -> Unit) {
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done
                 ),
-                keyboardActions = KeyboardActions(onDone = { save(pageValue) }),
                 modifier = Modifier.weight(1f)
             )
             Button(
-                onClick = { save(pageValue) },
+                onClick = {
+                    pageValue?.let { vm.savePage(it, readingTime) }
+                },
+                enabled = pageValue != null,
                 modifier = Modifier.padding(start = 12.dp)
             ) {
-                Text("Save")
+                Text("Log")
             }
         }
     }
