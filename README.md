@@ -2,20 +2,24 @@
 
 # Bookmarks
 
-**Save it. Find it later.**
+**Your books, beautifully tracked.**
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 
-A clean Android bookmarks app built with Kotlin — save, organise and revisit your links.
+An Android book-tracking app built with Kotlin — discover books, scan them in, and keep your reading list and history in one place.
 
 </div>
 
 ## Features
 
-- Save and organise bookmarks
-- Clean bottom navigation
-- In-app theme toggle
+- Discover and search books (Open Library)
+- Barcode scanner to add books
+- My List — your personal collection
+- Book detail pages with covers and reading time
+- Reading history
+- Offline-aware, with connection status
+- Light/dark theme toggle
 
 ## Tech stack
 
@@ -23,6 +27,8 @@ A clean Android bookmarks app built with Kotlin — save, organise and revisit y
 | --- | --- |
 | Language | Kotlin |
 | Platform | Android |
+| Local storage | Room database |
+| Book data | Open Library API |
 | Build | Gradle |
 
 ## Getting started
